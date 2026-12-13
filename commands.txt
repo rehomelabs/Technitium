@@ -1,0 +1,102 @@
+Install Keepalived
+sudo apt update
+sudo apt install -y keepalived dnsutils
+
+
+Enableat Keepalived at boot
+
+sudo systemctl enable keepalived
+
+
+
+default config location for keepalived
+
+/etc/keepalived/keepalived.conf
+
+
+Create Debian account to run healthcheck as, least privileged approach
+
+sudo useradd --system --user-group --no-create-home \
+  --shell /usr/sbin/nologin keepalived_script
+
+
+This account:
+- Cannot log in interactively.
+- Has no home directory.
+- Is used only to execute the Keepalived health-check script.
+- Does not need sudo privileges or access to Docker commands.
+
+
+Create record in Technitium for healthcheck
+
+Validate it works on each host with dig command below
+
+
+dig @127.0.0.1 healthcheck.rehomelabs.local A +short
+
+Command to Install Dig Apt package
+
+sudo apt update && sudo apt install -y dnsutils
+
+
+Create health check script
+
+sudo nano /usr/local/sbin/check-technitium.sh
+
+Make Script Executable 
+sudo chmod 755 /usr/local/sbin/check-technitium.sh
+
+How the script works
+1. Queries the local DNS service at 127.0.0.1.
+2. Requests the healthcheck.home.arpa A record.
+3. Expects the answer 192.168.68.165.
+4. Returns exit code 0 if the response matches.
+5. Returns exit code 1 if the response is missing or incorrect.
+Keepalived uses that exit code to determine whether the local Technitium instance is healthy
+
+
+Configure keepalived
+
+sudo nano /etc/keepalived/keepalived.conf
+
+
+Understanding the health-check settings
+Setting	Value	Meaning
+interval	2	Run the script every 2 seconds
+timeout	2	Allow up to 2 seconds for execution
+fall	2	Require 2 consecutive failures
+rise	2	Require 2 consecutive successes
+weight	0	A failed check puts the VRRP instance into FAULT
+
+
+Understanding the VRRP settings
+Setting	Purpose
+state	Initial role of the server
+interface	Network interface that carries the VIP
+virtual_router_id	Identifies this VRRP group
+priority	Determines which healthy server is preferred
+advert_int	VRRP advertisement interval
+unicast_src_ip	This server's real IP
+unicast_peer	The other server's real IP
+virtual_ipaddress	Shared IP that moves between servers
+track_script	Connects the health check to the VRRP instance
+
+
+On Host 2 Frist
+
+sudo systemctl restart keepalived
+sudo systemctl status keepalived
+
+
+then Host 1
+
+sudo systemctl restart keepalived
+sudo systemctl status keepalived
+
+Verify VIP Ownership
+
+
+Ip Addr Show | grep your VIP you picked
+
+
+

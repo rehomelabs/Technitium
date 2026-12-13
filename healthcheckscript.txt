@@ -1,0 +1,11 @@
+#!/bin/bash
+
+EXPECTED="Virtual IP you picked"
+
+RESPONSE=$(/usr/bin/dig @127.0.0.1 healthcheck.yourdomain A +time=1 +tries=1 +short 2>/dev/null)
+
+if [ "$RESPONSE" = "$EXPECTED" ]; then
+    exit 0
+else
+    exit 1
+fi

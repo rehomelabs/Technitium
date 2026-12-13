@@ -1,0 +1,41 @@
+global_defs {
+    router_id DNS_HOST_2
+    enable_script_security
+    script_user keepalived_script
+}
+
+vrrp_script check_technitium {
+    script "/usr/local/sbin/check-technitium.sh"
+    interval 2
+    timeout 2
+    fall 2
+    rise 2
+    weight 0
+}
+
+vrrp_instance VI_DNS {
+    state BACKUP
+    interface YOUR_NETWORK_INTERFACE
+    virtual_router_id 51
+    priority 100
+    advert_int 1
+
+    unicast_src_ip PRIMARY_HOST_IP_ADDRESS
+
+    unicast_peer {
+        BACKUP_HOST_IP_ADDRESS
+    }
+
+    authentication {
+        auth_type PASS
+        auth_pass dnsfail
+    }
+
+    virtual_ipaddress {
+        VIRTUAL_IP_ADDRESS/24
+    }
+
+    track_script {
+        check_technitium
+    }
+}
